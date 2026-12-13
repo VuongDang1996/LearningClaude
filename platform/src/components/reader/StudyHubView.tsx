@@ -16,6 +16,7 @@ import {
   Highlighter,
   Menu,
   MessageSquarePlus,
+  Network,
   NotebookPen,
   Sparkles,
   Terminal,
@@ -27,7 +28,9 @@ import type { QuizQuestion } from '../../types/quiz';
 import type { PracticeLab } from '../../types/studio';
 import type { HighlightColor, TextHighlight, UserProgressState } from '../../types/progress';
 import { getHighlightDotClass, HIGHLIGHT_SWATCHES } from '../../utils/highlights';
+import { getMindMapByModule } from '../../data/mindmaps';
 import { ContentBlockRenderer } from './ContentBlockRenderer';
+import { MindMapCard } from '../shared/MindMapViewer';
 import { QuestionCard } from '../quiz/QuestionCard';
 
 interface StudyHubViewProps {
@@ -101,7 +104,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
     [activeModuleId]: true,
   });
   const [filterMode, setFilterMode] = useState<'all' | 'unread' | 'bookmarked' | 'highlighted'>('all');
-  const [contentMode, setContentMode] = useState<'read' | 'quiz'>('read');
+  const [contentMode, setContentMode] = useState<'read' | 'quiz' | 'mindmap'>('read');
 
   // Highlighting UX state
   const [quickHighlightMode, setQuickHighlightMode] = useState(false);
@@ -274,6 +277,7 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
   const isCompleted = progress.reading.completedScreenIds.includes(activeScreen.id);
   const isBookmarked = progress.reading.bookmarkedScreenIds.includes(activeScreen.id);
   const noteText = progress.reading.notesByScreenId[activeScreen.id] ?? '';
+  const activeMindMap = getMindMapByModule(activeModule.id);
   const badge = KIND_BADGE[activeScreen.kind] ?? KIND_BADGE.teaching;
 
   const renderHighlightsList = () => (
@@ -664,6 +668,20 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
                   <GraduationCap className="w-3.5 h-3.5" />
                   Section Quiz ({sectionQuestions.length})
                 </button>
+                {activeMindMap && (
+                  <button
+                    type="button"
+                    onClick={() => setContentMode('mindmap')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      contentMode === 'mindmap'
+                        ? 'bg-[var(--bg-surface)] text-[var(--accent-terracotta)] shadow-xs'
+                        : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    <Network className="w-3.5 h-3.5" />
+                    {activeModule.shortLabel} Mind Map
+                  </button>
+                )}
               </div>
 
               {linkedLabs.length > 0 && (
@@ -679,8 +697,16 @@ export const StudyHubView: React.FC<StudyHubViewProps> = ({
             </div>
           </header>
 
-          {/* Content Body OR Inline Section Quiz */}
-          {contentMode === 'read' ? (
+          {/* Content Body OR Inline Section Quiz OR Chapter Mind Map */}
+          {contentMode === 'mindmap' && activeMindMap ? (
+            <div className="space-y-4">
+              <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
+                Visual overview of all key concepts, architecture rules, and exam takeaways for{' '}
+                <strong className="text-[var(--ink-primary)]">{activeModule.title}</strong>. Click the image for full-screen zoom or download for offline review.
+              </p>
+              <MindMapCard mindMap={activeMindMap} />
+            </div>
+          ) : contentMode === 'read' ? (
             <>
               <div
                 ref={articleRef}

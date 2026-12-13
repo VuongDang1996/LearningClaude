@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   GraduationCap,
+  Network,
   Play,
   Sparkles,
   Terminal,
@@ -14,6 +15,8 @@ import type { CourseModule } from '../../types/curriculum';
 import type { QuizQuestion } from '../../types/quiz';
 import type { PracticeLab } from '../../types/studio';
 import type { UserProgressState } from '../../types/progress';
+import { getMindMapByModule, type ChapterMindMap } from '../../data/mindmaps';
+import { MindMapLightbox } from '../shared/MindMapViewer';
 
 interface DashboardViewProps {
   modules: CourseModule[];
@@ -90,6 +93,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenMockExam,
   onOpenStudioLab,
 }) => {
+  const [activeMindMap, setActiveMindMap] = useState<ChapterMindMap | null>(null);
   const totalScreens = modules.reduce((sum, m) => sum + m.screens.length, 0);
   const completedScreens = progress.reading.completedScreenIds.length;
   const totalQuestions = questions.length;
@@ -334,6 +338,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           Practice Labs ({modLabs.length})
                         </button>
                       )}
+
+                      {getMindMapByModule(mod.id) && (
+                        <button
+                          type="button"
+                          onClick={() => setActiveMindMap(getMindMapByModule(mod.id) ?? null)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--accent-clay-soft)]/55 hover:bg-[var(--accent-clay-soft)] text-[var(--accent-terracotta)] text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <Network className="w-3.5 h-3.5" />
+                          Mind Map
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -342,6 +357,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           })}
         </div>
       </section>
+
+      <MindMapLightbox mindMap={activeMindMap} onClose={() => setActiveMindMap(null)} />
     </div>
   );
 };

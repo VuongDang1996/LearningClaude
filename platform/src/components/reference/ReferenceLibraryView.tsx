@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, BookMarked, Search, Table2 } from 'lucide-react';
+import { ArrowUpRight, BookMarked, Network, Search, Table2 } from 'lucide-react';
 import type { GlossaryEntry, ReferenceTableEntry } from '../../types/curriculum';
+import { CHAPTER_MINDMAPS } from '../../data/mindmaps';
+import { MindMapCard } from '../shared/MindMapViewer';
 
 interface ReferenceLibraryViewProps {
   glossary: GlossaryEntry[];
@@ -15,9 +17,18 @@ export const ReferenceLibraryView: React.FC<ReferenceLibraryViewProps> = ({
   initialSearch = '',
   onJumpToLesson,
 }) => {
-  const [tab, setTab] = useState<'glossary' | 'tables'>('glossary');
+  const [tab, setTab] = useState<'glossary' | 'tables' | 'mindmaps'>('glossary');
   const [query, setQuery] = useState(initialSearch);
   const [moduleFilter, setModuleFilter] = useState<string>('all');
+
+  const filteredMindMaps = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return CHAPTER_MINDMAPS.filter((mm) => {
+      if (moduleFilter !== 'all' && mm.moduleId !== moduleFilter) return false;
+      if (!q) return true;
+      return `${mm.title} ${mm.subtitle} ${mm.keyBranches.join(' ')}`.toLowerCase().includes(q);
+    });
+  }, [query, moduleFilter]);
 
   const filteredGlossary = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -76,6 +87,18 @@ export const ReferenceLibraryView: React.FC<ReferenceLibraryViewProps> = ({
             <Table2 className="w-3.5 h-3.5" />
             Decision Tables ({tables.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('mindmaps')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              tab === 'mindmaps'
+                ? 'bg-[var(--bg-surface)] text-[var(--accent-terracotta)] shadow-xs'
+                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
+            }`}
+          >
+            <Network className="w-3.5 h-3.5" />
+            Chapter Mind Maps ({CHAPTER_MINDMAPS.length})
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -105,7 +128,17 @@ export const ReferenceLibraryView: React.FC<ReferenceLibraryViewProps> = ({
         </div>
       </div>
 
-      {tab === 'glossary' ? (
+      {tab === 'mindmaps' ? (
+        <div className="space-y-6">
+          {filteredMindMaps.map((mm) => (
+            <MindMapCard
+              key={mm.moduleId}
+              mindMap={mm}
+              onJumpToModule={(modId) => onJumpToLesson(modId, `${modId}-s01`)}
+            />
+          ))}
+        </div>
+      ) : tab === 'glossary' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredGlossary.map((entry) => (
             <div
