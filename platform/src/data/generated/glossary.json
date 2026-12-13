@@ -1,0 +1,314 @@
+[
+  {
+    "id": "m5-term-accelerator",
+    "term": "Accelerator",
+    "definition": "A working solution packaged so the next engagement configures it rather than rebuilding it. Customer-specific parts are exposed as documented parameters, the assumptions are written down, and an eval is bundled to prove the asset still works in a new context.",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s19b"
+  },
+  {
+    "id": "m1-term-adaptive-thinking",
+    "term": "Adaptive Thinking",
+    "definition": "A per-call reasoning mode separate from model choice where Claude decides how deeply to reason before answering, tuned with an effort setting rather than the deprecated budget_tokens control.",
+    "moduleId": "m1",
+    "moduleTitle": "MSO Foundations",
+    "screenId": "m1-s02"
+  },
+  {
+    "id": "m4-term-agentic-search",
+    "term": "Agentic search",
+    "definition": "Letting the model issue its own queries, read the results, and refine across several rounds instead of fetching a fixed set of context once. It handles multi-step questions and changing corpora at higher token and latency cost and avoids the staleness and infrastructure of a maintained index.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m2-term-claude-agent-sdk",
+    "term": "Claude Agent SDK",
+    "definition": "A managed agent runtime distributed as @anthropic-ai/claude-agent-sdk (Typescript) / claude-agent-sdk (Python). It gives a partner programmatic access to the same agent loop that powers Claude Code: iteration, tool execution, observation, termination, so the partner can embed an agent inside their own product instead of running Claude Code in a terminal. Distinct from the Anthropic SDK, which is a thin convenience wrapper over the API and does not run an agent loop.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m3-term-claude-agent-sdk",
+    "term": "Claude Agent SDK",
+    "definition": "A programmable interface that exposes the same agent loop Claude Code runs in the terminal. It allows developers to invoke the loop from code, set the permission mode and available tools, and run tasks without an interactive session. The same permission model and deny rules that apply in the terminal apply in the SDK.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m3-term-claude-md",
+    "term": "CLAUDE.md",
+    "definition": "A Markdown file placed at the root of a Claude Code project. Its contents are prepended to the context window at the start of every session. It holds the universal project constraints, conventions, and commands that should apply unconditionally across all sessions. Files that grow beyond roughly 200-300 lines risk diluting critical rules through content weight.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m1-term-context-window",
+    "term": "Context Window",
+    "definition": "The fixed maximum token budget for a single request. Oversized inputs fail validation before generation; hitting the ceiling mid-generation stops with stop_reason=\"model_context_window_exceeded\".",
+    "moduleId": "m1",
+    "moduleTitle": "MSO Foundations",
+    "screenId": "m1-s02"
+  },
+  {
+    "id": "m2-term-context-window",
+    "term": "Context Window",
+    "definition": "The total number of tokens a model can process in a single request, including the system prompt, conversation history, tool definitions, tool results, and the model's own output. When the running total reaches the limit, earlier content must be removed or summarized before new content can be added.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m5-term-contribution-readiness",
+    "term": "Contribution readiness",
+    "definition": "What a maintainer needs to verify a contribution: focused code, a runnable example, a test that proves the behavior, a statement of environment assumptions, and confirmed rights to contribute the code.",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s19b"
+  },
+  {
+    "id": "m5-term-deployment-platform",
+    "term": "Deployment platform",
+    "definition": "Where a Claude workload runs. The six are: the first-party Claude API, Claude Platform on AWS, Claude in Amazon Bedrock, Claude on Amazon Bedrock (legacy), Google Vertex AI, and third-party platforms. The same model can differ by platform on identity, data residency, latency, and cost.",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s19b"
+  },
+  {
+    "id": "m4-term-eval",
+    "term": "Eval",
+    "definition": "A set of input cases, expected behaviors, and grades that defines what a feature must do before it ships. Running an eval produces a score on a holdout set, which turns \"done\" from a judgment call into a number you can track as you change the prompt, tools, or model.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m4-term-exponential-backoff",
+    "term": "Exponential backoff",
+    "definition": "A retry strategy that waits a growing interval between attempts, up to a cap and a fixed number of tries, often with random jitter. It prevents immediate retries from deepening a rate limit, and it honors a retry-after value when the response provides one.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m2-term-function-signature",
+    "term": "Function signature",
+    "definition": "Function signature is a programming term that means the declaration of a function: its name plus the list of parameters it accepts, including their names, types, and any default values.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m2-term-hitl",
+    "term": "HITL",
+    "definition": "Human-in-the-loop refers to inserting a human review or approval step into an automated process before consequential action is taken.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m3-term-hook",
+    "term": "Hook",
+    "definition": "A command bound to a lifecycle event in Claude Code's execution (PreToolUse, PostToolUse, UserPromptSubmit, Stop). Unlike instructions in CLAUDE.md, hooks run deterministically at the configured event regardless of what the model decides. A PreToolUse hook can exit with code 2 to block a tool call before it runs.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m4-term-hook-based-guardrail",
+    "term": "Hook-based guardrail",
+    "definition": "A check that runs at a fixed point in the Claude Code agent lifecycle, such as PreToolUse before a tool call, and can block an action and log it. Unlike a prompt instruction, a hook is an enforced control that runs before the protected action, which is the distinction a regulated review cares about.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m4-term-integration-test",
+    "term": "Integration test",
+    "definition": "A test that exercises the seam where two components hand off, such as retrieval output passed into a model call. It catches the silent failures that unit and functional tests miss, because each component can pass alone while the handoff between them is wrong.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m4-term-llm-as-judge",
+    "term": "LLM-as-judge",
+    "definition": "A grading method that uses a second model call with a rubric to score open-ended outputs that no code rule can check. It returns a score with reasoning, and it is only trustworthy after you calibrate it against human-labeled cases and measure agreement.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m3-term-mcp-model-context-protocol",
+    "term": "MCP (Model Context Protocol)",
+    "definition": "An open communication layer that allows an MCP client such as Claude Code to connect to an MCP server that exposes tools, resources, and prompts. The protocol defines how the client discovers and calls the server's tools. Using MCP moves tool definition and maintenance out of individual application code and into a reusable server that any MCP client can attach to.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m3-term-mcp-transport",
+    "term": "MCP transport",
+    "definition": "The communication channel between an MCP client and an MCP server. stdio runs the server as a local subprocess on the same machine as the client. HTTP connects to a remotely hosted server over a network. The choice of transport determines where the server can run and who can connect to it.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m1-term-message-batches-api",
+    "term": "Message Batches API",
+    "definition": "Asynchronous bulk processing endpoint for offline workloads (up to 24h turnaround) trading latency for lower per-token cost without blocking application threads.",
+    "moduleId": "m1",
+    "moduleTitle": "MSO Foundations",
+    "screenId": "m1-s02"
+  },
+  {
+    "id": "m5-term-model-alias-versus-pinned-id",
+    "term": "Model alias versus pinned ID",
+    "definition": "An alias such as opus or sonnet resolves to a recommended version that updates over time and can differ by platform. A pinned full model ID is a fixed snapshot. Pinning is what keeps an upstream model change from being a silent production change.",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s19b"
+  },
+  {
+    "id": "m4-term-orchestrator-worker-pattern",
+    "term": "Orchestrator-worker pattern",
+    "definition": "A multi-agent shape where a lead agent plans a task, spawns subagents that work in parallel each with its own context and compiles their results. It helps on broad tasks that split into independent parts, at roughly fifteen times the token cost of a single chat in Anthropic's reported case.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m3-term-permission-mode",
+    "term": "Permission mode",
+    "definition": "A setting in Claude Code that controls how often the agent stops to request confirmation before executing tool calls. Modes range from default (prompts before nearly every action) to bypass modes (no prompts at all). Deny rules override any mode; a deny rule at the enterprise settings level cannot be bypassed by any individual configuration.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m3-term-plugin",
+    "term": "Plugin",
+    "definition": "A versioned bundle of Claude Code components (skills, hooks, subagents, and MCP server configurations) distributed through a marketplace. Installing a plugin gives the recipient the same setup as the author in a single step. Enterprise administrators can deploy plugins organization-wide through managed settings.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m4-term-prompt-injection",
+    "term": "Prompt injection",
+    "definition": "An attack where instructions hidden inside content the agent fetches are treated as commands, because the model reads its whole context as one stream with no built-in boundary between trusted instructions and untrusted data. The defense is to treat fetched content as data and enforce the action boundary outside the prompt.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m2-term-refactor",
+    "term": "Refactor",
+    "definition": "Refactor refers to changing the internal structure of code without changing what it does from the outside. You reorganize, rename, or rewrite the implementation to make it cleaner, faster, easier to test, or easier to extend, but the behavior the rest of the system sees stays the same.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m4-term-retriable-versus-terminal-error",
+    "term": "Retriable versus terminal error",
+    "definition": "The first distinction for any production failure. A retriable error, such as a rate limit or overload, is likely to succeed on a later attempt and gets backoff. A terminal error, such as a bad request, will fail again identically and should fail fast instead of wasting the retry budget.",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19b"
+  },
+  {
+    "id": "m3-term-rules-instruction-file",
+    "term": "Rules instruction file",
+    "definition": "A file that scopes guidance to a specific path or condition in Claude Code. Unlike CLAUDE.md, which loads for every session unconditionally, a rules file activates only when Claude Code is working in the directory it supervises. Used to keep path-specific guidance out of the main project memory file.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m1-term-sampling-non-determinism",
+    "term": "Sampling & Non-determinism",
+    "definition": "At each step Claude samples the next token from a probability distribution rather than returning fixed text. Even temperature 0 does not guarantee identical text across runs, which is why evals assert properties rather than exact strings.",
+    "moduleId": "m1",
+    "moduleTitle": "MSO Foundations",
+    "screenId": "m1-s02"
+  },
+  {
+    "id": "m2-term-soc-2",
+    "term": "SOC 2",
+    "definition": "Service Organization Control 2 is an audit framework developed by the American Institute of Certified Public Accountants (AICPA) for evaluating how a service organization handles customer data. It is the standard most commonly cited when a SaaS vendor or cloud service provider is asked to demonstrate that their security practices meet a recognized bar.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m2-term-state",
+    "term": "State",
+    "definition": "State is the information an agent carries between turns: the conversation so far, what the user asked for, results from earlier tool calls.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m2-term-stop-reason",
+    "term": "Stop_reason",
+    "definition": "A field in the API response that tells your code why the model stopped generating. The two values most relevant to agentic loops are end_turn, which means Claude has finished and is not requesting any further action, and tool_use, which means Claude has issued one or more tool_use blocks and is waiting for results before continuing.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m2-term-subagent",
+    "term": "Subagent",
+    "definition": "A separate agent instance spun up by an orchestrating agent to handle a discrete subtask. Subagents do not inherit conversation history, skills, or context from the parent session, each starts clean and must be configured explicitly with the instructions and tools it needs. Results are returned to the orchestrator, which incorporates them into the broader task.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m3-term-subagent",
+    "term": "Subagent",
+    "definition": "A separate execution context launched by Claude Code to handle a delegated task. A subagent does not inherit the main conversation's context or accumulated files; it starts clean, performs the task, and returns only a summary. Using subagents for exploratory or investigative work keeps the main session context from filling with content that will not be reused.",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s20b"
+  },
+  {
+    "id": "m1-term-token",
+    "term": "Token",
+    "definition": "The atomic unit of text Claude reads, generates, and bills on. Prompts, history, tool schemas, tool results, and outputs all count in tokens; chars-per-token depends on the model tokenizer.",
+    "moduleId": "m1",
+    "moduleTitle": "MSO Foundations",
+    "screenId": "m1-s02"
+  },
+  {
+    "id": "m2-term-token",
+    "term": "Token",
+    "definition": "The unit Claude uses to measure and process text. The characters-per-token average depends on the tokenizer of the model at hand and differs between model generations. Treat any chars-per-token rule of thumb as model-dependent and confirm current tokenizer behavior at build time. Tokens are consumed by everything in the context window: prompts, responses, tool schemas, and tool results. They are the basis for both pricing and context budget calculations.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m2-term-tool-use-block",
+    "term": "Tool_use_block",
+    "definition": "A content block returned by the assistant when Claude wants to call a function. Contains the tool name, a unique ID, and the input arguments Claude wants passed to your code. Every tool_use block must be answered by a matching tool_result block in the immediately following user turn, with the same ID preserved exactly.",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s28"
+  },
+  {
+    "id": "m5-term-trust-boundary",
+    "term": "Trust boundary",
+    "definition": "The seam where data or instructions move from one deployment environment to another in a multi-component app. Content fetched by one component is untrusted when it reaches the next, so the receiving component treats it as data, not instructions.",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s19b"
+  }
+]

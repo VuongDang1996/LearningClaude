@@ -1,0 +1,1368 @@
+[
+  {
+    "id": "m2-s02-tbl-1",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s02",
+    "screenTitle": "System prompts, XML, few-shot, and output constraints",
+    "topicCluster": "Prompting Craft",
+    "title": "Four techniques that give Claude a reliable output shape",
+    "headers": [
+      "What you observed",
+      "What the prompt is missing",
+      "Why this technique is the fix"
+    ],
+    "rows": [
+      [
+        "The result comes back in the wrong shape: a sentence where you expected a label, prose where you expected JSON.",
+        "An output constraint. The prompt never specified the form, field names, or stopping point of the response.",
+        "An output constraint controls the form of the response independent of its content. Without one, Claude returns plausible text that the downstream parser was not built to accept."
+      ],
+      [
+        "The content is off: scope drifts, tone shifts, or Claude answers a wider question than you asked, and it gets worse deeper into the conversation.",
+        "A system prompt, or a more specific one. The behavioral contract was too vague to hold across turns.",
+        "The system prompt sets the rules that apply to every response regardless of the user turn. When it is underspecified, there is nothing holding role, scope, and format steady as the conversation runs on."
+      ],
+      [
+        "The task is right, but the structure is invented: Claude understood what to do and produced output in a shape you never asked for.",
+        "Few-shot examples. Claude cannot infer an exact structure from a description alone.",
+        "Few-shot examples show the pattern rather than describe it. One correct input-output pair gives Claude the exact shape to match, which a written instruction often fails to pin down."
+      ],
+      [
+        "Output is clean on the inputs you tested but breaks on a variant: an edge case, an unusual field, an input you did not anticipate.",
+        "A constraint covering the variant. The prompt handles the happy path and has no rule for the case the parser breaks on.",
+        "The prompt was validated against a narrow set of inputs. Naming the variant in the constraint, or adding an example that covers it, closes the gap the test inputs never exposed."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s02-tbl-2",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s02",
+    "screenTitle": "System prompts, XML, few-shot, and output constraints",
+    "topicCluster": "Prompting Craft",
+    "title": "Worked example: a classification prompt before and after",
+    "headers": [
+      "Stack all four techniques",
+      "Stacking all four techniques against a clearly defined output contract. Tasks with well-specified formats and edge cases that can be covered by examples."
+    ],
+    "rows": [
+      [
+        "Simplify the prompt",
+        "Adding all four techniques to a simple task that only needs one. A \"summarize this paragraph\" prompt does not need few-shot examples and an output schema."
+      ],
+      [
+        "Diagnose before adding more",
+        "Prompts that are growing longer with each iteration rather than more precise. If you have re-prompted five times and the output is still wrong, diagnose the failure type before adding more text."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s03-tbl-3",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s03",
+    "screenTitle": "The prompt that grew longer instead of better",
+    "topicCluster": "Prompting Craft",
+    "title": "Six revision passes, each one longer than the last",
+    "headers": [
+      "Pass",
+      "What was added",
+      "Output behavior"
+    ],
+    "rows": [
+      [
+        "1",
+        "\"Classify this ticket as billing, technical, or escalation.\"",
+        "Returns full sentences: \"This appears to be a billing issue.\" Parser breaks."
+      ],
+      [
+        "2",
+        "Added \"Be concise.\" and \"Use only the category name.\"",
+        "Returns \"Billing\" capitalized sometimes, \"billing\" lowercase other times. Router breaks on case mismatch."
+      ],
+      [
+        "3",
+        "Added three paragraphs describing each category in detail.",
+        "Output correct on simple tickets. For ambiguous tickets, returns 'billing/technical' instead of a single label. Parser breaks on the slash."
+      ],
+      [
+        "4",
+        "Added \"Never return two categories.\" and \"If ambiguous, choose the most likely one.\"",
+        "Works on 80% of tickets. Fails on tickets that could reasonably fit two categories (e.g., 'I was charged but the feature also stopped working'). Here it returns a full explanation instead of a label."
+      ],
+      [
+        "5",
+        "Added two more paragraphs about edge cases and a reminder to be precise.",
+        "The verbose prompt is now producing verbose output, over 2,000 characters per call, as long, unfocused prompts tend to produce long, unfocused outputs. The model calibrates response length and style to match the input. Latency has increased significantly due to output length, but accuracy has not improved."
+      ],
+      [
+        "6",
+        "Replaced all instructions with a JSON schema and two few-shot examples showing exact input/output pairs",
+        "Returns {\"category\": \"billing\"} on every ticket. Parser works. Latency drops. Accuracy on ambiguous tickets matches Pass 4."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s05-tbl-4",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s05",
+    "screenTitle": "Extended Thinking: Turning reasoning on, calibrating effort, and reading it back correctly",
+    "topicCluster": "Extended Thinking",
+    "title": "When to use extended thinking",
+    "headers": [
+      "Task shape",
+      "Extended thinking call",
+      "Reason"
+    ],
+    "rows": [
+      [
+        "Multi-step reasoning where the model has to hold several constraints at once: a math derivation, a multi-hop logic problem, planning a sequence of dependent actions.",
+        "Enable it, with the effort level matched to the depth of the problem.",
+        "The reasoning pass is where the model works through dependencies it would otherwise skip."
+      ],
+      [
+        "Mechanical or lookup tasks: classification, format conversion, extracting a field, short factual answers.",
+        "Leave it off.",
+        "Extended thinking will not improve the answer, and you will be paying more tokens for something you didn’t need. A bare prompt with an output constraint is the right tool."
+      ],
+      [
+        "Agentic loops where the model plans across several tool calls.",
+        "Enable it and budget for the planning step rather than per call.",
+        "Reasoning before a plan reduces wrong-tool selection downstream. Note the carry-back rule below, which applies in every tool-use loop."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s07-tbl-5",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s07",
+    "screenTitle": "Tool Schemas Claude Selects Correctly: Definition, Loop, and Calling Patterns",
+    "topicCluster": "Tool-use and Schema Design",
+    "title": "Message block structure in a tool-use conversation",
+    "headers": [
+      "Block type",
+      "Role",
+      "Contains",
+      "Critical rule"
+    ],
+    "rows": [
+      [
+        "text block",
+        "Assistant/Claude",
+        "Claude’s prose output",
+        "Claude may return a text block alongside a tool_use block in the same turn. When it does, your code must preserve the full content array, including the text block, when appending that turn to conversation history. Dropping the text block corrupts the context Claude relies on for follow-up turns."
+      ],
+      [
+        "tool_use block",
+        "Assistant/Claude",
+        "The tool name, a unique ID, and the input arguments Claude wants passed to your function",
+        "Every tool_use block must be answered by a tool_result block in the immediately following user turn. The tool_result must carry the same ID. Without that pairing, the API rejects the next request."
+      ],
+      [
+        "tool_result block",
+        "User",
+        "Matching tool_use ID, the result content, and an optional is_error flag set to true when the tool call fails",
+        "The tool_use_id value must match the original tool_use block exactly. Claude uses this ID to connect each result back to the call that produced it, which matters when a single assistant turn issues multiple tool calls and the results arrive in a different order."
+      ],
+      [
+        "thinking block",
+        "Assistant (extended thinking only)/Claude",
+        "Claude’s internal reasoning, visible only when extended thinking is enabled",
+        "The block must be passed back to the API unchanged in subsequent turns. The signature verifies the reasoning hasn’t been modified, so any edit or summary breaks the signature and the API rejects the message. Redacted thinking blocks follow the same rule: pass them back as received, even though the content is encrypted and not human-readable."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s07-tbl-6",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s07",
+    "screenTitle": "Tool Schemas Claude Selects Correctly: Definition, Loop, and Calling Patterns",
+    "topicCluster": "Tool-use and Schema Design",
+    "title": "Decision table: Schema design choices",
+    "headers": [
+      "Decision",
+      "How to handle it",
+      "Why it matters"
+    ],
+    "rows": [
+      [
+        "Subtask dependency",
+        "When one tool’s output feeds the next, the calls have to run in sequence because the second call cannot be built until the first result comes back. When the subtasks are independent of each other, you can structure the tool set so Claude issues multiple tool_use blocks in a single turn and your code runs them concurrently.",
+        "This is the one decision that changes how you design the schema. Current Claude models default to parallel calls when calls are independent. Where a real dependency exists, model it as separate turns so the first result is available before the next call is built. Use disable_parallel_tool_use to force one tool call per turn if needed."
+      ],
+      [
+        "Required fields",
+        "Mark a field as required only when the call doesn’t make sense without it. Place these in the required array of the input schema.",
+        "Marking everything required forces Claude to fabricate values for fields it has no basis to fill in. The required array is how you tell Claude which inputs are non-negotiable."
+      ],
+      [
+        "Optional fields",
+        "Use optional fields for parameters with sensible defaults or where absence carries meaning. Leave them out of the required array and give them defaults in the function signature.",
+        "Optional fields let Claude omit information it doesn’t have, instead of guessing. If a field is optional but marked required, every call must invent a value, which can cause bad inputs."
+      ],
+      [
+        "Description length",
+        "Write three to four sentences per tool covering what it does, when Claude should reach for it, and what it returns. Include examples of valid inputs where format matters.",
+        "If the description is too short, Claude guesses because there isn’t enough signal to distinguish your tool from others. If the description is too long, the trigger conditions get buried under detail Claude doesn’t reference at decision time."
+      ],
+      [
+        "Overlapping parameter types",
+        "When two tools accept the same parameter shape, add disambiguating language to each description that names the domain or trigger the tool is meant for.",
+        "Claude routes on name plus description, with parameter types as a secondary signal. When signatures are identical, routing collapses to description alone, and similar-sounding descriptions become indistinguishable."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s10-tbl-7",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s10",
+    "screenTitle": "Streaming responses and handling partial output without corrupting state",
+    "topicCluster": "Streaming Responses",
+    "title": "The event sequence, and what your handler does with each",
+    "headers": [
+      "Event",
+      "What it signals",
+      "What your handler does"
+    ],
+    "rows": [
+      [
+        "message_start",
+        "A new message is beginning. Carries the message shell with empty content and initial usage.",
+        "Set up an empty content array to collect blocks in."
+      ],
+      [
+        "content_block_start",
+        "A new content block is opening, with its type (text, tool_use, or thinking) and index.",
+        "Make a slot at that index for the named block type. A tool_use block opens with its name and id, but no input yet."
+      ],
+      [
+        "content_block_delta",
+        "An incremental piece of one block: a text fragment, a fragment of JSON input for a tool call, or a thinking fragment.",
+        "Append the fragment to the block at that index. Tool-call inputs arrive as a partial JSON string spread across several deltas, you can't parse them until the block closes."
+      ],
+      [
+        "content_block_stop",
+        "The block at this index is complete.",
+        "Finalize the block. For a tool_use block, this is the first moment the accumulated JSON input is complete enough to parse."
+      ],
+      [
+        "message_delta",
+        "Top-level changes to the message: the stop_reason and final usage counts.",
+        "Record the stop_reason. It tells you whether the model finished or stopped for some other reason."
+      ],
+      [
+        "message_stop",
+        "The stream is complete.",
+        "The assembled content array is now the finished message. From here, treat it exactly like a non-streamed response."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s13-tbl-8",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s13",
+    "screenTitle": "Model selection and keeping multi-turn sessions in budget",
+    "topicCluster": "Context Engineering",
+    "title": "Four strategies for staying in budget",
+    "headers": [
+      "Strategy",
+      "What it does",
+      "When to apply",
+      "What continuity you lose"
+    ],
+    "rows": [
+      [
+        "Pruning",
+        "Lets you jump back to an earlier message and continue from there, removing the conversation that came after.",
+        "After Claude has gone down an unproductive path or accumulated debugging back-and-forth that won't help the next task.",
+        "The work done after the rewind point is gone. If Claude learned something useful in that stretch, it has to relearn it."
+      ],
+      [
+        "Compaction (/compact in Claude Code; server-side compaction in the API, a beta strategy the platform performs for you, with manual summarization as the client-side alternative)",
+        "Summarizes the conversation history into a condensed version that preserves the key information Claude has learned. The summary costs fewer tokens than the original turns.",
+        "When the session is approaching the context ceiling but you want to keep working on the same feature with the knowledge Claude has built up.",
+        "Details can be lost in the summarization. Anything not captured in the summary will not be available to Claude going forward."
+      ],
+      [
+        "Clearing (/clear in Claude Code; new session in API)",
+        "Starts a new conversation with empty context. Nothing from the previous session carries forward.",
+        "When the next task is completely different from the current one, and previous context would only introduce bias or confusion.",
+        "All session context is gone. Anything Claude needs to remember across sessions has to be put somewhere persistent, like a CLAUDE.md file."
+      ],
+      [
+        "Subagent Handoffs",
+        "Spawns a subagent in its own isolated context window with only the task description and system prompt it needs. The subagent does the work and returns a summary.",
+        "When a subtask is self-contained enough to delegate, especially exploration work where the journey clutters the main context but the answer is short.",
+        "Visibility into how the subagent reached its conclusion. The intermediate steps are discarded with the subagent's context."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s14-tbl-9",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s14",
+    "screenTitle": "The session that ran fine in development, then hit a ceiling in production",
+    "topicCluster": "Context Engineering",
+    "title": "Postmortem: Context budget never measured against production tool outputs",
+    "headers": [
+      "",
+      "Development",
+      "Production"
+    ],
+    "rows": [
+      [
+        "Context window available",
+        "200k standard, 1M on current Opus and Sonnet",
+        "200k standard, 1M on current Opus and Sonnet"
+      ],
+      [
+        "Team budget cap",
+        "40k tokens",
+        "40k tokens"
+      ],
+      [
+        "Avg. tool output",
+        "~800 tokens per call",
+        "~3,200 tokens per call"
+      ],
+      [
+        "Turns before window fills",
+        "Sessions completed without reaching the cap",
+        "Cap reached at turn 8"
+      ],
+      [
+        "Observed symptom",
+        "None. Sessions complete cleanly",
+        "Wrong tool selections and incomplete outputs starting turn 8"
+      ],
+      [
+        "Root cause identified by",
+        "Not applicable",
+        "Token usage audit, two days after deployment"
+      ],
+      [
+        "Fix",
+        "Not applicable",
+        "Prune tool outputs after use, and apply compaction proactively before the cap is reached"
+      ]
+    ]
+  },
+  {
+    "id": "m2-s15-tbl-10",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s15",
+    "screenTitle": "Checkpoint 5 · Diagnose the context failure",
+    "topicCluster": "Context Engineering",
+    "title": "Checkpoint 5 · Diagnose the context failure",
+    "headers": [
+      "Turn",
+      "Tool called",
+      "Result size"
+    ],
+    "rows": [
+      [
+        "1",
+        "fetch_policy_document, correct selection",
+        "2,400 tokens"
+      ],
+      [
+        "2",
+        "fetch_policy_document, correct selection",
+        "2,400 tokens"
+      ],
+      [
+        "3",
+        "fetch_policy_document, correct selection",
+        "2,400 tokens"
+      ],
+      [
+        "4",
+        "fetch_policy_document, correct selection",
+        "2,400 tokens"
+      ],
+      [
+        "5",
+        "search_knowledge_base instead of apply_coverage_rule, wrong selection",
+        "1,800 tokens"
+      ],
+      [
+        "6",
+        "search_knowledge_base again, wrong selection (same as turn 5)",
+        "1,800 tokens"
+      ],
+      [
+        "7",
+        "Session ends without result",
+        "N/A"
+      ]
+    ]
+  },
+  {
+    "id": "m2-s16-tbl-11",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s16",
+    "screenTitle": "Building a production agent: the loop, wiring paths, orchestration, and human-in-the-loop",
+    "topicCluster": "Agent Construction",
+    "title": "Workflow or agent: Make this decision before you write the first line",
+    "headers": [
+      "Choose a workflow when…",
+      "Choose an agent when…"
+    ],
+    "rows": [
+      [
+        "You can enumerate the exact steps in code.",
+        "You can specify the goal and the tools but not the exact path."
+      ],
+      [
+        "Error cost is real and step-level guardrails matter.",
+        "The path through work cannot be enumerated in advance."
+      ],
+      [
+        "Observability with standard tooling is required.",
+        "Non-determinism is acceptable and the agent's possible actions are constrained by its registered toolset."
+      ],
+      [
+        "The inputs are well-constrained to a known set.",
+        "User inputs vary unpredictably in content and structure."
+      ],
+      [
+        "Every execution of the task follows the same sequence.",
+        "The task requires creative sequencing of available tools."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s16-tbl-12",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s16",
+    "screenTitle": "Building a production agent: the loop, wiring paths, orchestration, and human-in-the-loop",
+    "topicCluster": "Agent Construction",
+    "title": "What you stop owning, and what you take on instead",
+    "headers": [
+      "Category",
+      "What you stop owning",
+      "What you take on instead"
+    ],
+    "rows": [
+      [
+        "Execution & infrastructure",
+        "The iteration loop, the execution sandbox, the retries inside the loop, and the tool-execution runtime. Anthropic runs all of it server-side.",
+        "An agent definition managed as a versioned API resource, plus an application layer that sends events and consumes the streamed results."
+      ],
+      [
+        "Session duration & state",
+        "Long-running execution management. Sessions can run for minutes or hours without your process holding the loop open.",
+        "Server-side session state. Sessions are stateful and stored by Anthropic, and are subject to its data handling policies and constraints (see the constraint note below)."
+      ],
+      [
+        "Sandbox lifecycle",
+        "Sandbox provisioning and teardown for tool execution.",
+        "A dependency on the managed sandbox's available tools and its execution model, rather than your own environment."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s16-tbl-13",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s16",
+    "screenTitle": "Building a production agent: the loop, wiring paths, orchestration, and human-in-the-loop",
+    "topicCluster": "Agent Construction",
+    "title": "Loop wiring checklist: verify these regardless of path",
+    "headers": [
+      "#",
+      "Item",
+      "What to verify"
+    ],
+    "rows": [
+      [
+        "1",
+        "Tools registered",
+        "Every tool the agent may need is in the registration list. No unregistered tools are referenced in the system prompt."
+      ],
+      [
+        "2",
+        "System prompt scoped",
+        "The system prompt names the task and the available tools. It does not describe tools the agent does not have. It does not omit tools the agent does have that require scoping guidance."
+      ],
+      [
+        "3",
+        "Tool-use loop implemented",
+        "Your code handles every tool-use block Claude issues and returns a tool-result block for each one before the next assistant turn. All tool-use blocks from a single assistant turn must be resolved together."
+      ],
+      [
+        "4",
+        "HITL insertion point defined",
+        "At least one point in the loop has a human-in-the-loop check. See the section below for where to insert it."
+      ],
+      [
+        "5",
+        "Exit conditions defined",
+        "The loop has a clear stopping criterion that does not depend on Claude volunteering to stop."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s16-tbl-14",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s16",
+    "screenTitle": "Building a production agent: the loop, wiring paths, orchestration, and human-in-the-loop",
+    "topicCluster": "Agent Construction",
+    "title": "Human-in-the-loop (HITL): Insertion points and when each applies",
+    "headers": [
+      "Insertion point",
+      "What triggers the check",
+      "Risk level it addresses"
+    ],
+    "rows": [
+      [
+        "Before a destructive tool call",
+        "The agent is about to execute a write, delete, or send operation.",
+        "High: irreversible actions where a wrong call cannot be undone"
+      ],
+      [
+        "After a planning step",
+        "The agent has generated a plan and is about to begin executing it.",
+        "Medium: incorrect plans that would produce the wrong outcome even if all steps execute correctly"
+      ],
+      [
+        "On unexpected output",
+        "The tool result contains an error flag, an empty result, or a value outside expected bounds.",
+        "Variable: catches failure modes that retry logic alone will not resolve"
+      ]
+    ]
+  },
+  {
+    "id": "m2-s16-tbl-15",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s16",
+    "screenTitle": "Building a production agent: the loop, wiring paths, orchestration, and human-in-the-loop",
+    "topicCluster": "Agent Construction",
+    "title": "Tool orchestration: Over-tooling and under-tooling",
+    "headers": [
+      "When agents are the right call",
+      "What you take on when you use an Agent",
+      "When to choose a workflow instead"
+    ],
+    "rows": [
+      [
+        "Goal-directed tasks where the exact path cannot be enumerated in advance. Handling variable inputs that would require dozens of conditional branches in a workflow.",
+        "Agents add behavioral complexity: the path through the task emerges from the model's reasoning over accumulated context rather than from explicit branching logic in your code. Observability requires transcript-level tooling rather than standard operational logging.",
+        "When you can enumerate the steps in code, use a workflow. Agents are the last step in progression. Start with the simplest pattern that solves the problem, a single API call, then a workflow, then an agent. And move up only when the simpler pattern cannot handle the variability the task requires."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s16-tbl-16",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s16",
+    "screenTitle": "Building a production agent: the loop, wiring paths, orchestration, and human-in-the-loop",
+    "topicCluster": "Agent Construction",
+    "title": "Regulated data constraints set your delivery route and credentials before you write the wiring",
+    "headers": [
+      "Constraint",
+      "What it tends to rule out in code",
+      "What usually survives a code review"
+    ],
+    "rows": [
+      [
+        "Attorney-client privilege",
+        "Calls from a consumer-grade Claude.ai surface that the firm cannot audit end-to-end. Code paths that send privileged document content to any endpoint the firm has not approved for privileged material, regardless of how the prompt or system message is structured.",
+        "Direct API or SDK calls from inside the firm's own application, authenticated via SSO, routed through a firm-approved LLM gateway with full request and response logging. Note that Anthropic's native Compliance Conversation content (prompts, responses, and tool call payloads) is not captured by Anthropic by default on direct API traffic, so the organization must implement conversation logging in the application layer and route it to an approved log destination. Tool calls and tool results stay inside the audited path. Confirm the final logging design with your Anthropic account team."
+      ],
+      [
+        "HIPAA (PHI handling)",
+        "Code that sends Protected Health Information to any endpoint or delivery route not covered by a Business Associate Agreement for the specific configuration in use. This includes any logging or retention path your code writes to that has not been scoped under the same BAA.",
+        "Direct API or SDK calls on a BAA-covered configuration. BAA coverage for Anthropic first-party API access is arranged with Anthropic, which provisions a dedicated HIPAA-enabled organization that enforces feature restrictions on its own end. Confirm the covered configuration with your Anthropic account team. An alternative is a cloud-mediated route via AWS Bedrock or GCP Vertex on the partner's existing HIPAA-eligible cloud account. Note: the BAA does not cover Console, Workbench, beta features, or consumer plans. Not all API features are covered under the BAA, verify the current feature eligibility list in Anthropic's Implementation Guide before configuring."
+      ],
+      [
+        "GDPR and data residency",
+        "Delivery routes where the region of model execution cannot be pinned in code, or where the request can be served from a region outside the approved geographic boundary. Defaulting to a global endpoint without specifying region is the common pattern that breaks here.",
+        "A cloud-mediated route such as Bedrock or Vertex, with the region pinned in the client configuration to a covered jurisdiction. The direct Anthropic API is a separate case; it does not currently provide EU data residency, so partners with EU data residency requirements should route through Bedrock or Vertex rather than calling the API directly."
+      ],
+      [
+        "FedRAMP and government",
+        "Any code path that calls an endpoint not on an authorized cloud environment at the required impact level. This includes development and test paths that hit the commercial endpoint while production hits the authorized one, because credentials and code patterns leak between them.",
+        "Three authorized routes exist as of publish time. Claude for Government (C4G) carries a direct FedRAMP High authorization held through Palantir Federal Cloud Service – Supporting Services (PFCS-SS). Claude via Amazon Bedrock GovCloud is approved for FedRAMP High and DoD IL4/5 workloads. Claude via Vertex AI Assured Workloads is also FedRAMP authorized. Claude Enterprise on AWS Marketplace is not FedRAMP authorized, so teams requiring FedRAMP compliance must use one of the three routes above. Verify current authorization status at trust.anthropic.com before configuring."
+      ],
+      [
+        "Internal data-residency policy",
+        "Calls from any SDK client configured against a cloud vendor outside the partner's approved list, regardless of whether the underlying technical capability would support the workload. Procurement-level constraints rule the code path out before engineering preferences enter the conversation.",
+        "The delivery route on the partner's approved cloud vendor. In code terms, that is whichever SDK client and endpoint configuration their CIO has already cleared. Build against that one rather than switching mid-project because another route looks easier."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s19-tbl-17",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s19",
+    "screenTitle": "Choosing the right scope for state that survives sessions",
+    "topicCluster": "Agent Memory",
+    "title": "Memory patterns and when each is right",
+    "headers": [
+      "Scope",
+      "What persists",
+      "Cost",
+      "When to use",
+      "What you lose"
+    ],
+    "rows": [
+      [
+        "In-context memory",
+        "State lives in the active conversation and survives turns within a single session.",
+        "Zero retrieval overhead; inflates token cost as conversation grows",
+        "Short sessions where all the state the agent needs fits inside the context window and nothing has to carry across restarts.",
+        "Everything once the session ends. A clear command or a new session wipes the state."
+      ],
+      [
+        "External storage",
+        "State is written to a database and read back at session start or on demand.",
+        "Each database call adds retrieval latency, and you take on the engineering work of read and write logic.",
+        "State that has to survive across sessions, move between users, or be shared across multiple agent instances.",
+        "Nothing on the persistence side. The cost shows up as latency on every call and ongoing implementation complexity."
+      ],
+      [
+        "Summarized memory",
+        "A condensed version of prior conversation is generated and injected at the start of the next session.",
+        "Lower token cost per session than replaying full history, but the summarization step drops detail that was in the original.",
+        "Long-running conversational agents where the full history would outgrow the context budget before the conversation is done.",
+        "Any detail the summarizer did not preserve. The agent only sees what the summarization prompt chose to keep."
+      ],
+      [
+        "No persistent memory (stateless)",
+        "Nothing. Each session is independent.",
+        "No overhead at all, since there is nothing to retrieve or store.",
+        "Task-execution agents that finish and close out, or pipelines where every session is fully independent by design.",
+        "All prior context. If a follow-up depends on something from an earlier session, the agent has no way to reach it."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s19-tbl-18",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s19",
+    "screenTitle": "Choosing the right scope for state that survives sessions",
+    "topicCluster": "Agent Memory",
+    "title": "Skills vs. CLAUDE.md vs. in-context instructions: choosing the right pattern",
+    "headers": [
+      "Pattern",
+      "When it loads",
+      "Context cost",
+      "Best for"
+    ],
+    "rows": [
+      [
+        "Skill (SKILL.md)",
+        "On demand when request matches skill's description",
+        "Low. Only the name and description load at startup; full content loads only on match",
+        "Task-specific expertise that should not inflate sessions where it is not needed. Examples include domain-specific output formats, specialized review checklists, and workflows that apply to a subset of tasks rather than every interaction."
+      ],
+      [
+        "CLAUDE.md",
+        "Every session, unconditionally",
+        "Fixed overhead per session regardless of task",
+        "Always-on project standards that apply to everything. Examples include coding conventions the team has standardized on, output format rules the project requires, and constraints that hold across all tasks in the codebase."
+      ],
+      [
+        "In-context instructions",
+        "Present for every turn within that session",
+        "Grows with session length; does not survive session end",
+        "Short sessions where the full history fits within the window and nothing needs to persist. Examples include one-off exploratory work and tasks scoped to a single conversation."
+      ]
+    ]
+  },
+  {
+    "id": "m2-s24-tbl-19",
+    "moduleId": "m2",
+    "moduleTitle": "Production-Grade Prompting, Agents & Tool-use",
+    "screenId": "m2-s24",
+    "screenTitle": "Images, PDFs, and high-volume processing",
+    "topicCluster": "Multimodal and Batch Ingestion",
+    "title": "The Message Batches API: High-volume asynchronous processing",
+    "headers": [
+      "Use case",
+      "Right API pattern",
+      "Why"
+    ],
+    "rows": [
+      [
+        "A user uploads a photo and expects an immediate classification",
+        "Synchronous API",
+        "Real-time response is required. Batch latency is unacceptable for interactive use."
+      ],
+      [
+        "A nightly pipeline classifies 5,000 customer records",
+        "Message Batches API",
+        "Latency is not a constraint. Batch cost reduction and asynchronous processing are both valuable."
+      ],
+      [
+        "An evaluation run tests a new prompt against 2,000 examples",
+        "Message Batches API",
+        "Offline task with no real-time requirement. Batch is the correct pattern."
+      ],
+      [
+        "A chatbot generates a reply to a user's message",
+        "Synchronous API",
+        "User is waiting; batch would introduce unacceptable delay."
+      ]
+    ]
+  },
+  {
+    "id": "m3-s08-tbl-20",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s08",
+    "screenTitle": "Packaging a workflow as a plugin: skills, custom commands, and marketplace install",
+    "topicCluster": "Packaging Workflows",
+    "title": "Three portability rules",
+    "headers": [
+      "Handles well",
+      "Adds complexity",
+      "Use a different approach"
+    ],
+    "rows": [
+      [
+        "A task-specific procedure authored once and reused across the interactive terminal, an API integration, and a headless SDK job.",
+        "Each runtime loads and sandboxes the skill differently, so you must account for beta headers on the API and settingSources on the SDK.",
+        "For instructions that must apply to every session in a project, CLAUDE.md is still the right tool. Skills are for on-demand, portable procedures."
+      ]
+    ]
+  },
+  {
+    "id": "m3-s08-tbl-21",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s08",
+    "screenTitle": "Packaging a workflow as a plugin: skills, custom commands, and marketplace install",
+    "topicCluster": "Packaging Workflows",
+    "title": "The packaging decision table",
+    "headers": [
+      "Layer",
+      "What it is",
+      "Who it is for",
+      "When to reach for it"
+    ],
+    "rows": [
+      [
+        "Skill",
+        "A Markdown file in .claude/skills that loads when its description matches the task or when invoked by name.",
+        "An individual developer or team using Claude Code interactively.",
+        "Reach for a skill when a task-specific procedure should stay out of context until it is needed, such as a PR review or a deployment checklist that only loads when the work calls for it."
+      ],
+      [
+        "Custom command",
+        "A named shortcut that runs a defined procedure when you invoke it explicitly.",
+        "Developers who want a predictable, explicit entry point for high-frequency procedures.",
+        "Reach for a custom command when the procedure has a clear name and you want to trigger it directly rather than relying on the description to match the task."
+      ],
+      [
+        "Plugin",
+        "A versioned bundle of skills, hooks, subagents, and MCP servers distributed through a marketplace.",
+        "A team that wants one-step installation of a shared, versioned setup.",
+        "Reach for a plugin when a working setup currently lives on one machine and needs to be shared, versioned, and kept consistent across a team."
+      ]
+    ]
+  },
+  {
+    "id": "m3-s12-tbl-22",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s12",
+    "screenTitle": "Building and configuring an MCP server: transport, scope, and the GitHub server",
+    "topicCluster": "MCP Servers",
+    "title": "The MCP setup reference",
+    "headers": [
+      "Context",
+      "Transport",
+      "Scope",
+      "Config location",
+      "Secrets handling"
+    ],
+    "rows": [
+      [
+        "Personal local tool (runs on your machine only)",
+        "stdio",
+        "Local",
+        "~/.claude.json (per-project entry)",
+        "Environment variables only. Never in config file."
+      ],
+      [
+        "Shared team server (all teammates connect to same service)",
+        "HTTP",
+        "Project (.mcp.json)",
+        ".mcp.json committed to repo root",
+        "OAuth or env variables. API keys must never be committed to .mcp.json."
+      ],
+      [
+        "Personal experiment (not ready to share)",
+        "stdio or HTTP",
+        "Local",
+        "Personal Claude settings",
+        "Environment variables only."
+      ],
+      [
+        "Organization-wide deployment (admin-managed)",
+        "HTTP",
+        "Enterprise",
+        "Managed settings (admin-controlled)",
+        "Secrets managed by administrator. Config locked to prevent override."
+      ]
+    ]
+  },
+  {
+    "id": "m3-s15-tbl-23",
+    "moduleId": "m3",
+    "moduleTitle": "Claude Code, MCP & Integration",
+    "screenId": "m3-s15",
+    "screenTitle": "Connecting Claude to enterprise systems and authenticating it securely",
+    "topicCluster": "Enterprise Integration",
+    "title": "The authentication and integration checklist",
+    "headers": [
+      "Service type",
+      "Auth method",
+      "Where secrets live",
+      "What gets logged",
+      "Who can lock the config"
+    ],
+    "rows": [
+      [
+        "Remote with user identity (SaaS, cloud)",
+        "OAuth",
+        "Token issued by OAuth provider and stored by client.",
+        "PostToolUse hook to audit log.",
+        "Administrator via enterprise managed settings."
+      ],
+      [
+        "Remote with service identity (internal API)",
+        "API key in environment variable",
+        "Environment only. Never in committed config.",
+        "PostToolUse hook to audit log.",
+        "Administrator via enterprise managed settings."
+      ],
+      [
+        "Local (file system, local DB)",
+        "File-system permissions",
+        "No credential needed. Deny rules enforce path access.",
+        "PostToolUse hook to audit log.",
+        "Deny rules in enterprise managed settings."
+      ]
+    ]
+  },
+  {
+    "id": "m4-s02-tbl-24",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s02",
+    "screenTitle": "Defining done before you ship: evals and a calibrated judge",
+    "topicCluster": "Evals & Judges",
+    "title": "The grader-selection table you can keep open while you build",
+    "headers": [
+      "Task type",
+      "Grading method",
+      "What it catches",
+      "Where it is unreliable"
+    ],
+    "rows": [
+      [
+        "Single correct label or value",
+        "Exact or string match",
+        "A wrong answer when there is exactly one correct answer, with zero ambiguity and near-zero cost.",
+        "Fails every valid paraphrase or reordering, so it is wrong for anything open-ended."
+      ],
+      [
+        "Structured or code output",
+        "Code-graded check",
+        "Invalid JSON, unparseable code, out-of-range numbers, and missing required fields.",
+        "Says nothing about whether the content is good, only that it is well-formed."
+      ],
+      [
+        "Open-ended quality",
+        "LLM-as-judge",
+        "Faithfulness, instruction following, completeness, and tone that no code rule expresses.",
+        "Noisy and costly and produces a confident-looking number that means nothing until it is calibrated."
+      ]
+    ]
+  },
+  {
+    "id": "m4-s05-tbl-25",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s05",
+    "screenTitle": "Testing and tracing",
+    "topicCluster": "Testing & Tracing",
+    "title": "The reference you can keep open while you build",
+    "headers": [
+      "Level",
+      "What it isolates",
+      "What it cannot catch"
+    ],
+    "rows": [
+      [
+        "Unit",
+        "One function, such as a parser or tool wrapper, on its own.",
+        "Anything about how components fit together."
+      ],
+      [
+        "Functional",
+        "One Claude call returning the expected shape for an input.",
+        "Failures in the system around that single call."
+      ],
+      [
+        "Integration",
+        "The seam where two components hand off, such as retrieval into the model.",
+        "Whole-flow behavior that only emerges end to end."
+      ],
+      [
+        "End-to-end",
+        "The full flow as a user runs it, input to output.",
+        "Where exactly the break is, since it sees only the final result."
+      ],
+      [
+        "Retrieval choice",
+        "Fetch a fixed set once for single-fact lookups in a stable corpus.",
+        "Multi-step questions and changing corpora, which need search across rounds."
+      ]
+    ]
+  },
+  {
+    "id": "m4-s08-tbl-26",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s08",
+    "screenTitle": "Surviving production failure: tool errors",
+    "topicCluster": "Failure Handling",
+    "title": "The error-handling decision table you can keep open while you build",
+    "headers": [
+      "Error type",
+      "Retriable or fail-fast",
+      "Backoff strategy",
+      "Fallback behavior"
+    ],
+    "rows": [
+      [
+        "Rate limit (429)",
+        "Retriable",
+        "Exponential backoff with jitter, honor retry-after, capped attempts.",
+        "After the cap, raise a clean error or route to a cached or simpler result."
+      ],
+      [
+        "Overloaded (529)",
+        "Retriable",
+        "Backoff; a 529 reflects Anthropic-side load, so it is not a rate-limit signal.",
+        "Fail over to a fallback path or return a graceful error if it persists."
+      ],
+      [
+        "Bad request (400)",
+        "Fail fast",
+        "No retry. The identical request will fail again.",
+        "Fix or reject the input and surface the error to the caller."
+      ],
+      [
+        "Tool result error",
+        "Depends on the tool",
+        "Retry only if the underlying cause is transient.",
+        "Return the error flag to Claude so the model can react, never silence it."
+      ],
+      [
+        "Refusal (200, stop_reason: \"refusal\")",
+        "Fail fast",
+        "No retry. The model made a content decision, not a transient error.",
+        "Raise the refusal to the caller. Log it. Do not silently retry or treat it as valid output."
+      ]
+    ]
+  },
+  {
+    "id": "m4-s11-tbl-27",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s11",
+    "screenTitle": "Keeping cost, latency, and reliability in budget across agents",
+    "topicCluster": "Cost & Orchestration",
+    "title": "The observability and orchestration reference you can keep open while you build",
+    "headers": [
+      "Metric",
+      "Where to instrument it",
+      "Single-agent versus orchestrator-worker"
+    ],
+    "rows": [
+      [
+        "Token cost",
+        "Per call, aggregated per request and per flow.",
+        "A single agent incurs a token cost once per step. An orchestrator-worker multiplies token consumption by the number of subagents, roughly a 15x token multiplier in Anthropic's reported case. That multiplier applies to both input and output tokens, since each subagent receives its own context and generates its own output."
+      ],
+      [
+        "Latency",
+        "Per call, with traces identifying the slowest step in the workflow.",
+        "Parallel subagents can reduce wall-clock time on independent work but add coordination latency to plan and compile."
+      ],
+      [
+        "Error rate",
+        "Per call and per dependency.",
+        "More agents mean potential failure points, each subagent requires the same retry and fallback handling as a single agent."
+      ]
+    ]
+  },
+  {
+    "id": "m4-s14-tbl-28",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s14",
+    "screenTitle": "Securing the integration against untrusted input and a regulated review",
+    "topicCluster": "Security",
+    "title": "The defense checklist you can keep open while you build",
+    "headers": [
+      "Threat",
+      "Where it enters",
+      "The control that blocks it",
+      "What gets logged"
+    ],
+    "rows": [
+      [
+        "Prompt injection",
+        "Hidden instructions inside fetched pages, documents, or tool results.",
+        "Treat fetched content as data, plus a hook that refuses actions triggered by untrusted input.",
+        "The fetched source, the action attempted, and the block."
+      ],
+      [
+        "Jailbreak",
+        "A user prompt crafted to bypass the model's safety constraints.",
+        "Input validation plus a constraint on what the model is allowed to do.",
+        "The flagged prompt and the refusal."
+      ],
+      [
+        "Over-broad access",
+        "An identity scoped wider than the task needs.",
+        "Least-privilege identity, secrets in a manager, locked auth configuration.",
+        "Every privileged action, with the identity that performed it."
+      ],
+      [
+        "Sandbox escape",
+        "A steered agent attempting filesystem or network access outside its permitted boundary, including paths and endpoints no hook or permission rule explicitly covers.",
+        "OS-level sandboxing: filesystem isolation scoped to the working directory, network isolation scoped to permitted endpoints only. Configured via Claude Code settings; documented on code.claude.com. The control that holds when a hook or permission rule is missing.",
+        "Every attempted access outside the sandbox boundary, logged with the tool call that triggered it and the path or endpoint that was denied."
+      ]
+    ]
+  },
+  {
+    "id": "m4-s19-tbl-29",
+    "moduleId": "m4",
+    "moduleTitle": "Production Engineering, Evals & Security",
+    "screenId": "m4-s19",
+    "screenTitle": "Key takeaways",
+    "topicCluster": "Key Takeaways & Glossary",
+    "title": "Anthropic public references (time-sensitive)",
+    "headers": [
+      "ID",
+      "Source",
+      "Type",
+      "Used for"
+    ],
+    "rows": [
+      [
+        "S1",
+        "https://platform.claude.com/docs",
+        "Product documentation",
+        "Eval tooling and grading methods, test levels, API error and status codes, retry and backoff guidance, tool-result error flag, observability and prompt caching, IAM and prompt-injection defenses."
+      ],
+      [
+        "S2",
+        "code.claude.com",
+        "Product documentation",
+        "Claude Code hook lifecycle events (PreToolUse) and guardrail patterns."
+      ],
+      [
+        "S3",
+        "anthropic.com and Anthropic multi-agent research writing",
+        "Engineering and research writing",
+        "Orchestrator-worker pattern and its roughly 15x token cost, agentic search versus RAG and the Claude Code retrieval finding, prompt-injection defenses."
+      ],
+      [
+        "S4",
+        "Building with the Claude API (Skilljar)",
+        "Anthropic course",
+        "Eval pipeline, code and model graders, RAG and retrieval mechanics, workflow patterns, prompt caching. Stable conceptual material only."
+      ],
+      [
+        "S5",
+        "Claude Code 101 In Action (Skilljar)",
+        "Anthropic course",
+        "Claude Code hooks and configuration carried from the prior module."
+      ]
+    ]
+  },
+  {
+    "id": "m5-s02-tbl-30",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s02",
+    "screenTitle": "Packaging a working build so the next engagement starts from an asset",
+    "topicCluster": "Packaging for Reuse",
+    "title": "Most reusable work falls into different asset types, and each one packages differently",
+    "headers": [
+      "Asset type",
+      "What it bundles",
+      "What correct packaging requires"
+    ],
+    "rows": [
+      [
+        "Agent Template",
+        "The system prompt, the tool schemas, and the loop structure from a working agent.",
+        "Pull the domain-specific values into configuration with documented defaults, so a new team sets the values rather than editing the loop."
+      ],
+      [
+        "MCP Server Package",
+        "The tools the server exposes, with their inputs and the scope the installing team controls.",
+        "Document each tool input and let the installing team set the scope, so the server installs into a new environment without code edits."
+      ],
+      [
+        "Eval Suite",
+        "The graded test set and the judge rubric that prove the asset works.",
+        "Ship the dataset and rubric together so a new team can run them in their own context and confirm the asset still works there. The same eval suite also acts as the gate at deployment. When you promote a new model version to production, run it against a pinned baseline score before the version goes live."
+      ]
+    ]
+  },
+  {
+    "id": "m5-s02-tbl-31",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s02",
+    "screenTitle": "Packaging a working build so the next engagement starts from an asset",
+    "topicCluster": "Packaging for Reuse",
+    "title": "The packaging checklist",
+    "headers": [
+      "Asset type",
+      "What to parameterize",
+      "What to document",
+      "What to bundle for audit"
+    ],
+    "rows": [
+      [
+        "Agent template",
+        "Every value that changes per customer: prompts, paths, scopes, credentials by reference, and thresholds.",
+        "Environment assumptions, expected inputs, handled failure modes, and the eval that defines working.",
+        "The data touched, the identity acted under, and the log of what the asset did."
+      ],
+      [
+        "MCP Server",
+        "Scopes, credentials by reference, and per-customer paths.",
+        "Expected inputs per tool, scope boundaries, and handled failure modes.",
+        "The data touched, the identity acted under, and the log of what the asset did."
+      ],
+      [
+        "Eval Suite",
+        "Thresholds and dataset paths that change per customer or environment.",
+        "The rubric logic, what the scores mean, and the baseline the asset is pinned to.",
+        "The data touched, the identity acted under, and the log of what the asset did."
+      ]
+    ]
+  },
+  {
+    "id": "m5-s05-tbl-32",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s05",
+    "screenTitle": "Moving an asset from private reuse into shared infrastructure a maintainer accepts",
+    "topicCluster": "Contributing Back",
+    "title": "The contribution-readiness reference",
+    "headers": [
+      "Channel",
+      "What a maintainer checks",
+      "Licensing and attribution",
+      "The example and test bar to clear"
+    ],
+    "rows": [
+      [
+        "Cookbook for a focused example, or the tool or server's own repository for a tool or fix.",
+        "That the code does one thing and that they can read it in full.",
+        "Confirm that you have the right to contribute code from an engagement, with prior work attributed.",
+        "A runnable example plus a test that proves the behavior, not just a description of it."
+      ]
+    ]
+  },
+  {
+    "id": "m5-s08-tbl-33",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s08",
+    "screenTitle": "Choosing where a Claude workload runs and versioning what ships",
+    "topicCluster": "Deployment & Versioning",
+    "title": "The deployment-platform decision table",
+    "headers": [
+      "Platform",
+      "Identity and data model",
+      "When to choose it",
+      "How versioning is pinned"
+    ],
+    "rows": [
+      [
+        "First-party Claude API",
+        "Anthropic identity and terms.",
+        "The customer has no binding cloud or residency constraint and wants the newest capabilities.",
+        "Pin the full model ID and keep the prior snapshot."
+      ],
+      [
+        "Claude Platform on AWS",
+        "Anthropic identity and terms, accessed through the customer's AWS account; inference is Anthropic-operated outside the AWS boundary. Model lifecycle follows Anthropic's deprecation schedule.",
+        "The customer is on AWS but wants Anthropic model IDs, lifecycle, and feature parity with the first-party API.",
+        "Pin using the same model ID format as the Claude API (for example, claude-opus-4-8). Lifecycle follows Anthropic's schedule. (Confirm at publish time.)"
+      ],
+      [
+        "Claude in Amazon Bedrock",
+        "Messages API at /anthropic/v1/messages, broad feature parity with the first-party API; confirm feature-specific requirements against the Bedrock documentation. Data stays inside the customer's configured AWS boundary.",
+        "The customer is on AWS, wants broad feature parity with the first-party API (confirm feature-specific requirements), and holds a compliance posture there.",
+        "Pin the full model ID using the anthropic. prefix format. Partner retirement dates differ from Anthropic's schedule. Confirm at publish time."
+      ],
+      [
+        "Claude on Amazon Bedrock (legacy)",
+        "AWS identity and billing, InvokeModel/Converse APIs with ARN-versioned model identifiers.",
+        "The customer is on an existing Bedrock integration using InvokeModel or Converse and has not migrated to the Messages API.",
+        "Pin via ARN-versioned model identifiers per Bedrock's versioning controls."
+      ],
+      [
+        "Google Vertex AI",
+        "Google Cloud identity, Identity and Access Management (IAM), and billing, with regional or global endpoints for residency.",
+        "The customer is on Google Cloud and holds a compliance posture there.",
+        "Pin the full model ID before rollout using Vertex's model ID format. Partner retirement dates differ from Anthropic's schedule."
+      ],
+      [
+        "Third-party platform",
+        "The wrapping product's identity and billing model. Note: Claude in Microsoft Foundry offers two hosting forms: Hosted on Azure (currently Opus 4.8, Sonnet 5, and Haiku 4.5; inference end-to-end on Azure) and Hosted on Anthropic (all other Foundry Claude models). Confirm residency and compliance terms with Microsoft before selecting this path for a regulated customer.",
+        "The customer already runs the platform that embeds Claude.",
+        "Pin per the platform's versioning controls."
+      ]
+    ]
+  },
+  {
+    "id": "m5-s11-tbl-34",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s11",
+    "screenTitle": "Comparing platforms on latency, compliance, and cost so the choice survives review",
+    "topicCluster": "Comparing Platforms",
+    "title": "The cross-platform comparison reference",
+    "headers": [
+      "Dimension",
+      "How it differs by platform",
+      "How to measure it",
+      "Where each platform wins"
+    ],
+    "rows": [
+      [
+        "Latency",
+        "A platform in the customer's region shortens the round trip, while the first-party API may reach new features first.",
+        "From the customer's actual region against their actual payload.",
+        "An in-region cloud platform wins on round-trip latency, while the first-party API is advantaged on earliest feature access."
+      ],
+      [
+        "Compliance",
+        "Data residency, certifications, and audit controls are determined by the deployment platform.",
+        "Against the customer's existing certification and residency requirements during scoping.",
+        "The cloud platform the customer has already certified wins, because it needs no re-certification."
+      ],
+      [
+        "Cost",
+        "Token price, data egress, platform fees, and integration effort all vary.",
+        "Total cost per call per platform, including egress and integration, rather than token price alone.",
+        "The platform with the lowest total cost for the actual workload wins, which is not always the cheapest token."
+      ]
+    ]
+  },
+  {
+    "id": "m5-s14-tbl-35",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s14",
+    "screenTitle": "Coordinating several Claude deployments with the trust boundaries holding under review",
+    "topicCluster": "Trust Boundaries",
+    "title": "The multi-component integration map",
+    "headers": [
+      "Component",
+      "What it contributes",
+      "The trust boundary at its seam",
+      "The control that enforces it"
+    ],
+    "rows": [
+      [
+        "First-party API",
+        "Orchestrates the workflow and holds the entry point.",
+        "The request entering the app from outside.",
+        "Input validation and the identity the call runs under."
+      ],
+      [
+        "Claude Code task",
+        "Runs the agentic work and may fetch external content.",
+        "Content it fetched, which is untrusted downstream.",
+        "Treat fetched content as data at the next seam."
+      ],
+      [
+        "MCP server",
+        "Reaches a customer system to read or act.",
+        "The system access it holds on the app's behalf.",
+        "Scope the server to least privilege and log the access."
+      ]
+    ]
+  },
+  {
+    "id": "m5-s19-tbl-36",
+    "moduleId": "m5",
+    "moduleTitle": "Accelerators & IP Contribution",
+    "screenId": "m5-s19",
+    "screenTitle": "Key takeaways",
+    "topicCluster": "Cumulative & Wrap-up",
+    "title": "Anthropic public references (time-sensitive)",
+    "headers": [
+      "ID",
+      "Source",
+      "Type",
+      "Used for"
+    ],
+    "rows": [
+      [
+        "S1",
+        "platform.claude.com (Claude in Amazon Bedrock, Claude on Vertex AI)",
+        "Product documentation",
+        "Deployment platforms, identity and data models, residency routing, regional and global endpoints."
+      ],
+      [
+        "S2",
+        "platform.claude.com (Model IDs and versioning, Model deprecations)",
+        "Product documentation",
+        "Pinned model IDs, alias resolution, lifecycle and retirement, partner-set schedules."
+      ],
+      [
+        "S3",
+        "anthropic.com and the Anthropic GitHub organization (Cookbook)",
+        "Product and repository",
+        "Contribution channels, the Cookbook as a home for focused examples, contribution conventions."
+      ],
+      [
+        "S4",
+        "Building with the Claude API (Skilljar)",
+        "Course source",
+        "Eval datasets, graders, and the evaluation pipeline used as the deployment gate."
+      ],
+      [
+        "S5",
+        "Claude Code 101 In Action (Skilljar)",
+        "Course source",
+        "Claude Code agentic tasks and MCP server roles in a multi-component workflow."
+      ]
+    ]
+  }
+]
